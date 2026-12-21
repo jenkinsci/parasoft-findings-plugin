@@ -23,31 +23,30 @@
  */
 
 /* global echartsJenkinsApi */
-document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-parasoft-trend-proxy]').forEach(chart => {
-        const {parasoftTrendProxy, enableLinks, configurationId, setupText} = chart.dataset;
-        echartsJenkinsApi.renderConfigurableTrendChart(chart.id, enableLinks, configurationId, window[parasoftTrendProxy]);
-        const trendChart = chart.echart;
+(() => {
+    const chart = document.getElementById(document.currentScript.dataset.chartId);
+    const {parasoftTrendProxy, enableLinks, configurationId, setupText} = chart.dataset;
+    echartsJenkinsApi.renderConfigurableTrendChart(chart.id, enableLinks, configurationId, window[parasoftTrendProxy]);
+    const trendChart = chart.echart;
 
-        // ECharts rebuilds its options when trend data is loaded or the settings change.
-        trendChart.on('finished', () => {
-            if (trendChart.getOption().toolbox[0].feature.myTool1.title !== setupText) {
-                trendChart.setOption({
-                    toolbox: {
-                        feature: {
-                            myTool1: {title: setupText}
-                        }
-                    }
-                });
-            }
+    // ECharts rebuilds its options when trend data is loaded or the settings change.
+    trendChart.on('finished', () => {
+        if (trendChart.getOption().toolbox[0].feature.myTool1.title !== setupText) {
             trendChart.setOption({
-                series: {
-                    emphasis: {
-                        itemStyle: {color: 'inherit'},
-                        lineStyle: {color: 'inherit'}
+                toolbox: {
+                    feature: {
+                        myTool1: {title: setupText}
                     }
                 }
             });
+        }
+        trendChart.setOption({
+            series: {
+                emphasis: {
+                    itemStyle: {color: 'inherit'},
+                    lineStyle: {color: 'inherit'}
+                }
+            }
         });
     });
-});
+})();

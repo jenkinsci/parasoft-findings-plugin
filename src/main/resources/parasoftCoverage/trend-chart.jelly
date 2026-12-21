@@ -23,8 +23,7 @@ SOFTWARE.-->
 <?jelly escape-by-default='true'?>
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler">
   <st:documentation>
-    Creates a trend chart in a floating box. The model of the chart will be loaded asynchronously using an Ajax call
-    after the document has been loaded.
+    Creates a trend chart in a floating box. The widget loads its model asynchronously when it initializes.
 
     <st:attribute name="it" use="required" type="io.jenkins.plugins.echarts.AsyncTrendJobAction">
       The job action that defines the model of this trend chart.
@@ -70,7 +69,8 @@ SOFTWARE.-->
 
     </j:if>
 
-    <st:adjunct includes="parasoftCoverage.trend-chart-init"/>
+    <!-- Initialize in page order because ECharts gives the last trend chart the window resize handler. -->
+    <script src="${resURL}/plugin/parasoft-findings/js/trend-chart-init.js" data-chart-id="${chartId}"/>
 
   </j:if>
 
