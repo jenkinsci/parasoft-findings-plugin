@@ -66,7 +66,7 @@
           </div>
           <div class="col-7">
             <bs:card title="${%coverage.trend}" fontAwesomeIcon="chart-line">
-              <div id="coverage-trend" class="graph-cursor-pointer overview-chart h-100"/>
+              <div id="coverage-trend" class="graph-cursor-pointer overview-chart h-100" data-setup-text="${%setup.text}"/>
             </bs:card>
           </div>
         </div>
@@ -87,15 +87,6 @@
 
   <c:chart-setup id="coverage-history"/>
 
-  <script>
-    const viewProxy =<st:bind value="${it}"/>;
-    const coverageChartGenerator = new CoverageChartGenerator(jQuery3);
-    viewProxy.getJenkinsColorIDs(function (colors) {
-        const jenkinsColors = getJenkinsColors(colors.responseObject());
-        const colorJson = JSON.stringify(Object.fromEntries(jenkinsColors));
-        viewProxy.setJenkinsColors(colorJson, function(t) {});
-        coverageChartGenerator.populateDetailsCharts(jenkinsColors, '${%setup.text}');
-    });
-  </script>
+  <st:bind value="${it}" var="parasoftCoverageViewProxy"/>
 
 </j:jelly>

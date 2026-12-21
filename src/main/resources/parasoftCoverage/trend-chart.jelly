@@ -47,6 +47,9 @@ SOFTWARE.-->
 
   <j:set var="chartId" value="history-chart-${h.generateId()}" />
   <j:if test="${it.isTrendVisible()}">
+    <!-- Each widget needs its own global Stapler binding, even when rendered on the same page. -->
+    <j:set var="trendProxyName" value="parasoftTrendProxy${h.generateId()}"/>
+    <st:bind value="${it}" var="${trendProxyName}"/>
 
     <div class="test-trend-caption">
       ${title}
@@ -54,6 +57,8 @@ SOFTWARE.-->
 
     <div align="right">
       <div id="${chartId}" tool="${it.urlName}" class="echarts-trend graph-cursor-pointer"
+           data-parasoft-trend-proxy="${trendProxyName}" data-enable-links="${enableLinks}"
+           data-configuration-id="${configurationId}" data-setup-text="${%setup.text}"
            style="width: 500px; min-height: 200px; min-width: 500px; height: 200px;"/>
     </div>
 
@@ -65,38 +70,7 @@ SOFTWARE.-->
 
     </j:if>
 
-    <script>
-      {
-          const trendProxy = <st:bind value="${it}"/>;
-          echartsJenkinsApi.renderConfigurableTrendChart('${chartId}', '${enableLinks}', '${configurationId}', trendProxy);
-          const parasoftCoverageTrendChart = jQuery3('#${chartId}')[0].echart;
-          parasoftCoverageTrendChart.on('finished', function () {
-              if (parasoftCoverageTrendChart.getOption().toolbox[0].feature.myTool1.title != '${%setup.text}') {
-                  parasoftCoverageTrendChart.setOption({
-                      toolbox: {
-                          feature: {
-                              myTool1: {
-                                  title: '${%setup.text}'
-                              }
-                          }
-                      }
-                  });
-              }
-              parasoftCoverageTrendChart.setOption({
-                  series: {
-                      emphasis: {
-                          itemStyle: {
-                              color: 'inherit'
-                          },
-                          lineStyle: {
-                              color: 'inherit'
-                          }
-                      }
-                  }
-              });      
-          });
-      }
-    </script>
+    <st:adjunct includes="parasoftCoverage.trend-chart-init"/>
 
   </j:if>
 

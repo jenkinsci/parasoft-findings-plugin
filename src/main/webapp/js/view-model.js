@@ -22,8 +22,8 @@
  * SOFTWARE.
  */
 
-/* global jQuery3, viewProxy, echartsJenkinsApi, bootstrap5 */
-getJenkinsColors = function (colors) {
+/* global jQuery3, echartsJenkinsApi, bootstrap5 */
+function getJenkinsColors(colors) {
     // TODO: also handle HSL colors and parse them to hex in order to use dark mode colors
     const colorHexMapping = new Map;
     colors.forEach(function (jenkinsId) {
@@ -33,17 +33,23 @@ getJenkinsColors = function (colors) {
         }
     })
     return colorHexMapping;
-};
+}
 
-modifyHrefAttrForSourceFileNav = function ($) {
-    viewProxy.getTableId(function (tableId) {
-        const lastLiTag = $('li.jenkins-breadcrumbs__list-item').last();
-        const aTag = lastLiTag.find('a');
-        const newHref = aTag.attr('href') + '?tableId=' + tableId.responseJSON;
-        aTag.attr('href', newHref);
+function restoreCoverageTableLink(viewProxy) {
+    const coverageUrl = new URL('../', window.location.href);
+    const breadcrumbs = document.querySelectorAll('li.jenkins-breadcrumbs__list-item a');
+    // Jenkins versions render the current-page breadcrumb differently. Match the parent view by URL.
+    const coverageLink = Array.from(breadcrumbs).find(link => new URL(link.href).pathname === coverageUrl.pathname);
+    if (!coverageLink) {
+        return;
+    }
+
+    viewProxy.getTableId(response => {
+        coverageUrl.searchParams.set('tableId', response.responseJSON);
+        coverageLink.href = coverageUrl.href;
     });
 }
-const CoverageChartGenerator = function ($) {
+const CoverageChartGenerator = function ($, viewProxy) {
 
     function printPercentage(value, minimumFractionDigits = 2) {
         return Number(value / 100.0).toLocaleString(undefined, {style: 'percent', minimumFractionDigits: minimumFractionDigits});
@@ -384,3 +390,22 @@ const CoverageChartGenerator = function ($) {
         });
     }
 };
+
+document.addEventListener('DOMContentLoaded', () => {
+    const trendChart = document.getElementById('coverage-trend');
+    if (trendChart) {
+        const viewProxy = window.parasoftCoverageViewProxy;
+        const coverageChartGenerator = new CoverageChartGenerator(jQuery3, viewProxy);
+        viewProxy.getJenkinsColorIDs(colors => {
+            const jenkinsColors = getJenkinsColors(colors.responseObject());
+            const colorJson = JSON.stringify(Object.fromEntries(jenkinsColors));
+            viewProxy.setJenkinsColors(colorJson, () => {});
+            coverageChartGenerator.populateDetailsCharts(jenkinsColors, trendChart.dataset.setupText);
+        });
+    }
+
+    const sourceViewProxy = window.parasoftSourceViewProxy;
+    if (sourceViewProxy) {
+        restoreCoverageTableLink(sourceViewProxy);
+    }
+});
