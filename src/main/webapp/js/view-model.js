@@ -35,18 +35,16 @@ function getJenkinsColors(colors) {
     return colorHexMapping;
 }
 
-function restoreCoverageTableLink(viewProxy) {
-    const coverageUrl = new URL('../', window.location.href);
-    const breadcrumbs = document.querySelectorAll('li.jenkins-breadcrumbs__list-item a');
-    // Jenkins versions render the current-page breadcrumb differently. Match the parent view by URL.
-    const coverageLink = Array.from(breadcrumbs).find(link => new URL(link.href).pathname === coverageUrl.pathname);
-    if (!coverageLink) {
-        return;
-    }
-
+function appendSourceTableIdToBreadcrumb(viewProxy) {
     viewProxy.getTableId(response => {
-        coverageUrl.searchParams.set('tableId', response.responseJSON);
-        coverageLink.href = coverageUrl.href;
+        const breadcrumbs = document.querySelectorAll('li.jenkins-breadcrumbs__list-item');
+        const lastBreadcrumb = breadcrumbs[breadcrumbs.length - 1];
+        const links = lastBreadcrumb?.querySelectorAll('a');
+        // Some Jenkins versions render the final breadcrumb without a link.
+        if (links?.length) {
+            const href = links[0].getAttribute('href') + '?tableId=' + response.responseJSON;
+            links.forEach(link => link.setAttribute('href', href));
+        }
     });
 }
 const CoverageChartGenerator = function ($, viewProxy) {
@@ -406,6 +404,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const sourceViewProxy = window.parasoftSourceViewProxy;
     if (sourceViewProxy) {
-        restoreCoverageTableLink(sourceViewProxy);
+        appendSourceTableIdToBreadcrumb(sourceViewProxy);
     }
 });
