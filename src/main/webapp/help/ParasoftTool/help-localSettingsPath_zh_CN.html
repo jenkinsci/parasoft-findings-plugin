@@ -1,4 +1,9 @@
-<p>为了访问规则文档: </br>
-- 使用 dtp.url 属性指定dtp服务器地址或</br>
-- 使用 report.rules 属性指定URL到带有规则html文件的目录 (通过单击“测试配置”的“静态分析”选项卡中的“可打印文档”按钮生成)。</br>
-例如: report.rules=file:///C:/parasoft/gendoc/ report.rules=../gendoc/ </p>
+<p>要访问规则文档：</br>
+  - 使用 <code>dtp.url</code> 属性指定 DTP 服务器地址；或</br>
+  - 使用 <code>report.rules</code> 属性指定包含 HTML 格式静态分析规则的 .zip 文件或目录（可通过测试配置的“静态分析”选项卡中的“可打印文档”按钮生成）。</br>
+  &nbsp;&nbsp;例如：<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=file:///C:/parasoft/gendoc/</code><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=file:///${env_var:PARASOFT_TOOL_DIR}/rules/doc.zip</code></p>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=../gendoc/</code><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=D:/parasoft/myrules/doc.zip</code>
+<p>属性值支持 Parasoft 语法 <code>${env_var:NAME}</code>，该语法会解析为指定环境变量的值。</p>
