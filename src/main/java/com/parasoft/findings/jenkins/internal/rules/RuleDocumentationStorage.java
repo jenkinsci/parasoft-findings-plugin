@@ -64,9 +64,7 @@ public class RuleDocumentationStorage
         if (_ruleDocs.contains(key)) {
             return;
         }
-        String ruleDocLocation = _docProvider.getRuleDocLocation(analyzer, ruleId);
-
-        String contents = _docProvider.getRuleDocContent(ruleDocLocation);
+        String contents = _docProvider.getRuleDocContent(analyzer, ruleId);
         if (StringUtil.isNonEmptyTrimmed(contents)) {
             storeRuleDoc(new FilePath(_buildRoot), _rulesDocDir, analyzer, ruleId, contents);
         }

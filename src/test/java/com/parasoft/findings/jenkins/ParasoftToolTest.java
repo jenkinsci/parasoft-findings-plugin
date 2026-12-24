@@ -1,12 +1,14 @@
 
 package com.parasoft.findings.jenkins;
 
+import com.parasoft.findings.jenkins.internal.rules.RuleDocumentationReader;
+import com.parasoft.findings.jenkins.parser.ParasoftParser;
 import com.parasoft.findings.jenkins.tool.ParasoftTableModel;
 import com.parasoft.findings.jenkins.tool.ParasoftTableModel.ParasoftTableRow;
 import com.parasoft.findings.jenkins.tool.ParasoftTool;
 import com.parasoft.findings.jenkins.tool.ParasoftTool.Descriptor;
-import com.parasoft.findings.jenkins.internal.rules.RuleDocumentationReader;
-import com.parasoft.findings.jenkins.parser.ParasoftParser;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
 import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.analysis.Severity;
 import hudson.EnvVars;
@@ -27,6 +29,7 @@ import org.mockito.Mockito;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -53,9 +56,25 @@ public class ParasoftToolTest
             throws IOException, InterruptedException
     {
         File tempDir = FileUtil.getTempDir();
+        HttpServer dtp = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         try {
-            String localSettingsPath = new File("src/test/resources/settings")
-                    .getAbsolutePath() + "/settings.properties";
+            String dtpUrl = "http://127.0.0.1:" + dtp.getAddress().getPort();
+            String docPath = "/grs/dtp/rulesdoc/PROPS.TENTRY.html";
+            String ruleDocument = "<html><body>Documentation for PROPS.TENTRY</body></html>";
+            dtp.createContext("/grs/api/v1.6/rules/doc", exchange -> {
+                if (exchange.getRequestURI().getRawQuery().contains("requestToCheckDTPServerAvailable")) {
+                    sendResponse(exchange, 404, "application/json", "{\"status\":404,"
+                            + "\"message\":\"requestToCheckDTPServerAvailable\",\"moreInfoUrl\":\"\"}");
+                } else {
+                    sendResponse(exchange, 200, "application/json", "{\"ruleId\":\"PROPS.TENTRY\","
+                            + "\"analyzerId\":\"com.parasoft.jtest.standards.checkers.prop\","
+                            + "\"analyzerVersion\":\"10.7.4\",\"docsUrl\":\"" + dtpUrl + docPath + "\"}");
+                }
+            });
+            dtp.createContext(docPath, exchange -> sendResponse(exchange, 200, "text/html", ruleDocument));
+            dtp.start();
+            Path settings = tempDir.toPath().resolve("settings.properties");
+            Files.writeString(settings, "dtp.url=" + dtpUrl + "\n");
             FreeStyleBuild freeStyleBuild = Mockito.mock(FreeStyleBuild.class);
             Mockito.when(freeStyleBuild.getRootDir()).thenReturn(tempDir);
             Mockito.when(freeStyleBuild.getEnvironment(TaskListener.NULL))
@@ -63,7 +82,7 @@ public class ParasoftToolTest
             LogHandler logger = Mockito.mock(LogHandler.class);
 
             ParasoftTool underTest = Mockito.spy(new UnderTest());
-            underTest.setLocalSettingsPath(localSettingsPath);
+            underTest.setLocalSettingsPath(settings.toString());
 
             Mockito.doReturn(new Descriptor()).when((ReportScanningTool)underTest).getDescriptor();
 
@@ -76,8 +95,23 @@ public class ParasoftToolTest
             assertTrue(severieties.contains(Severity.WARNING_HIGH));
             assertTrue(severieties.contains(Severity.WARNING_NORMAL));
             assertFalse(severieties.contains(Severity.WARNING_LOW));
+            Path docs = tempDir.toPath().resolve("parasoft-findings-rules");
+            assertEquals(ruleDocument, Files.readString(docs.resolve("com.parasoft.jtest.standards.checkers.prop/PROPS.TENTRY.html")));
+            assertFalse(Files.exists(docs.resolve("com.parasoft.jtest.flowanalyzer/BD.EXCEPT.NP.html")));
         } finally {
+            dtp.stop(0);
             FileUtil.recursiveDelete(tempDir);
+        }
+    }
+
+    private static void sendResponse(HttpExchange exchange, int status, String mediaType, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        try {
+            exchange.getResponseHeaders().set("Content-Type", mediaType + "; charset=utf-8");
+            exchange.sendResponseHeaders(status, bytes.length);
+            exchange.getResponseBody().write(bytes);
+        } finally {
+            exchange.close();
         }
     }
 
