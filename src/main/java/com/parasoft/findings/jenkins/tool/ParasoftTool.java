@@ -39,6 +39,7 @@ import com.parasoft.findings.jenkins.html.IHtmlTags;
 import com.parasoft.findings.jenkins.internal.rules.JenkinsRulesUtil;
 import com.parasoft.findings.jenkins.internal.rules.RuleDocumentationStorage;
 import com.parasoft.findings.jenkins.internal.variables.JenkinsVariablesResolver;
+import com.parasoft.findings.utils.common.variables.EnvironmentVariablesResolver;
 
 import edu.hm.hafner.analysis.Issue;
 import edu.hm.hafner.analysis.IssueParser;
@@ -83,14 +84,16 @@ public class ParasoftTool
         _workspace = workspace.getRemote();
 
         String resolvedSettingsPath = null;
+        Map<String, String> envVars = null;
         try {
-            Map<String, String> envVars = run.getEnvironment(TaskListener.NULL);
+            envVars = run.getEnvironment(TaskListener.NULL);
             JenkinsVariablesResolver variablesResolver = new JenkinsVariablesResolver(envVars);
             resolvedSettingsPath = variablesResolver.performSubstitution(getLocalSettingsPath());
         } catch (Exception e) { // parasoft-suppress OWASP2021.A5.NCE "This is intentionally designed to prevent exceptions from bubbling up and causing the program to terminate."
             Logger.getLogger().warn(e);
         }
-        _settings = JenkinsRulesUtil.loadSettings(workspace, resolvedSettingsPath);
+        Properties rawSettings = JenkinsRulesUtil.loadSettings(workspace, resolvedSettingsPath);
+        _settings = EnvironmentVariablesResolver.resolve(rawSettings, envVars);
 
         Report report = super.scan(run, workspace, sourceCodeEncoding, logger);
 

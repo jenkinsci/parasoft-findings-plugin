@@ -22,7 +22,7 @@
 
   <properties>
     <!-- Library Dependencies Versions -->
-    <parasoft-findings-utils.version>1.0.5</parasoft-findings-utils.version>
+    <parasoft-findings-utils.version>1.0.6-SNAPSHOT</parasoft-findings-utils.version>
     <jsoup.version>1.24.1</jsoup.version>
     <saxon-he.version>12.10</saxon-he.version>
 

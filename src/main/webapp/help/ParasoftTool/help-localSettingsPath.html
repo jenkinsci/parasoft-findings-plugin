@@ -1,5 +1,10 @@
 <p>In order to get access to rules documentation: </br>
-- use dtp.url property to specify DTP server address or</br>
-- use report.rules property to specify URL to directory with rules html files (generated
-by clicking on the Printable Docs button in the Test Configuration's Static Analysis tab).</br>
-For example: report.rules=file:///C:/parasoft/gendoc/ report.rules=../gendoc/ </p>
+  - use dtp.url property to specify DTP server address or</br>
+  - use report.rules property to specify the path to a .zip file or directory that contains static analysis rules in HTML format (generated
+  by clicking on the Printable Docs button in the Test Configuration's Static Analysis tab).</br>
+  &nbsp;&nbsp;For example:<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=file:///C:/parasoft/gendoc/</code><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=file:///${env_var:PARASOFT_TOOL_DIR}/rules/doc.zip</code></p>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=../gendoc/</code><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<code>report.rules=D:/parasoft/myrules/doc.zip</code>
+<p>Property values support the Parasoft syntax <code>${env_var:NAME}</code>, which resolves to the value of the specified environment variable.</p>
