@@ -35,7 +35,7 @@ SOFTWARE.-->
   <st:adjunct includes="io.jenkins.plugins.jquery3"/>
   <st:adjunct includes="io.jenkins.plugins.bootstrap5"/>
 
-  <div class="modal fade" id="chart-configuration-${id}" tabindex="-1"
+  <div class="modal fade" id="chart-configuration-${id}" data-parasoft-chart-configuration="${id}" tabindex="-1"
        aria-labelledby="chart-configuration-label-${id}" aria-hidden="true">
     <div class="modal-dialog">
       <div class="modal-content">
@@ -85,9 +85,7 @@ SOFTWARE.-->
     </div>
   </div>
 
-  <script>
-    echartsJenkinsApi.configureChart('${id}')
-  </script>
+  <st:adjunct includes="parasoftCoverage.chart-setup-init"/>
 
 </j:jelly>
 

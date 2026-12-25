@@ -68,9 +68,6 @@
 
   </bs:page>
 
-  <script>
-    const viewProxy = <st:bind value="${it}"/>;
-    modifyHrefAttrForSourceFileNav(jQuery3);
-  </script>
+  <st:bind value="${it}" var="parasoftSourceViewProxy"/>
 
 </j:jelly>
