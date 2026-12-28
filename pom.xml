@@ -250,6 +250,11 @@
       <artifactId>xunit</artifactId>
       <version>${xunit.version}</version>
     </dependency>
+    <!-- Coverage views use Jackson 2 directly. Keep the version managed by the Jenkins baseline BOM. -->
+    <dependency>
+      <groupId>org.jenkins-ci.plugins</groupId>
+      <artifactId>jackson2-api</artifactId>
+    </dependency>
     <dependency>
       <groupId>io.jenkins.plugins</groupId>
       <artifactId>plugin-util-api</artifactId>

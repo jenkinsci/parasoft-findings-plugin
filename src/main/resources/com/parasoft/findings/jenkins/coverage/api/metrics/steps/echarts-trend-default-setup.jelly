@@ -22,7 +22,7 @@ SOFTWARE.-->
 
 <?jelly escape-by-default='true'?>
 <!--
-Use it like <st:adjunct includes="io.jenkins.plugins.echarts-trend-default-setup"/>
+Use it like <st:adjunct includes="com.parasoft.findings.jenkins.coverage.api.metrics.steps.echarts-trend-default-setup"/>
 -->
 <j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:c="/parasoftCoverage">
 
@@ -34,8 +34,6 @@ Use it like <st:adjunct includes="io.jenkins.plugins.echarts-trend-default-setup
 
   <c:trend-setup suffix="default"/>
 
-  <script>
-    echartsJenkinsApi.configureTrend('default')
-  </script>
+  <st:adjunct includes="com.parasoft.findings.jenkins.coverage.api.metrics.steps.trend-default-setup"/>
 
 </j:jelly>
