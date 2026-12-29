@@ -5,6 +5,8 @@ import com.parasoft.findings.jenkins.tool.ParasoftTableModel;
 import com.parasoft.findings.jenkins.tool.ParasoftTableModel.ParasoftTableRow;
 import com.parasoft.findings.jenkins.tool.ParasoftTool;
 import com.parasoft.findings.jenkins.tool.ParasoftTool.Descriptor;
+import com.parasoft.findings.jenkins.internal.rules.RuleDocumentationReader;
+import com.parasoft.findings.jenkins.parser.ParasoftParser;
 import edu.hm.hafner.analysis.Report;
 import edu.hm.hafner.analysis.Severity;
 import hudson.EnvVars;
@@ -17,14 +19,20 @@ import io.jenkins.plugins.analysis.core.model.StaticAnalysisLabelProvider;
 import io.jenkins.plugins.util.JenkinsFacade;
 import io.jenkins.plugins.util.LogHandler;
 import org.jenkins.ui.symbol.SymbolRequest;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
 
 import static org.junit.Assert.*;
@@ -33,6 +41,12 @@ public class ParasoftToolTest
 {
     private static final String REPORT_NAME = "jtest_10.6.0_static.xml";
     private static final String TOOL_NAME = "Parasoft Findings";
+    private static final String RULE_ID = "BD.EXCEPT.NP";
+    private static final String ANALYZER = "com.parasoft.jtest.flowanalyzer";
+    private static final String RULE_CONTENT = "<html><body>Avoid NullPointerException</body></html>";
+
+    @Rule
+    public TemporaryFolder temporary = new TemporaryFolder();
 
     @Test
     public void scanReportTest()
@@ -118,6 +132,41 @@ public class ParasoftToolTest
         } finally {
             FileUtil.recursiveDelete(tempDir);
         }
+    }
+    @Test
+    public void scan_shouldResolveMultipleVariablesAndPropertiesFromLocalSettings() throws Exception
+    {
+        Path installation = temporary.newFolder("installation").toPath();
+        Path docs = Files.createDirectories(installation.resolve("rules/docs/docs"));
+        Files.writeString(docs.resolve(RULE_ID + ".html"), RULE_CONTENT);
+
+        FilePath workspace = new FilePath(temporary.newFolder("workspace"));
+        workspace.child(REPORT_NAME).copyFrom(getClass().getResource("/xml/" + REPORT_NAME));
+        workspace.child("settings-7.properties").write(
+                "report.rules=${env_var:PARASOFT_DIR}/rules/${env_var:DOCS_DIR}/${env_var:DOCS_DIR}\n"
+                        + "dtp.url=${env_var:DTP_URL}\n"
+                        + "undefined.value=${env_var:CICD_1203_UNDEFINED}\n"
+                        + "report.format=xml\n", "UTF-8");
+
+        File buildRoot = temporary.newFolder("build");
+        FreeStyleBuild build = Mockito.mock(FreeStyleBuild.class);
+        Mockito.when(build.getRootDir()).thenReturn(buildRoot);
+        String installationPath = installation.toString().replace('\\', '/');
+        Mockito.when(build.getEnvironment(TaskListener.NULL)).thenReturn(new EnvVars(
+                "BUILD_NUMBER", "7", "PARASOFT_DIR", installationPath, "DOCS_DIR", "docs", "DTP_URL", ""));
+
+        ParasoftTool tool = Mockito.spy(new UnderTest());
+        Mockito.doReturn(new Descriptor()).when((ReportScanningTool) tool).getDescriptor();
+        tool.setLocalSettingsPath("settings-${BUILD_NUMBER}.properties");
+
+        LogHandler logger = new LogHandler(TaskListener.NULL, TOOL_NAME);
+        assertEquals(17, tool.scan(build, workspace, StandardCharsets.UTF_8, logger).getSize());
+        Properties settings = ((ParasoftParser) tool.createParser()).getProperties();
+        assertEquals(installationPath + "/rules/docs/docs", settings.getProperty("report.rules"));
+        assertEquals("", settings.getProperty("dtp.url"));
+        assertEquals("xml", settings.getProperty("report.format"));
+        assertEquals("${env_var:CICD_1203_UNDEFINED}", settings.getProperty("undefined.value"));
+        assertEquals(RULE_CONTENT, new RuleDocumentationReader(buildRoot).getRuleDoc(ANALYZER, RULE_ID));
     }
 
     @SuppressWarnings("serial")
